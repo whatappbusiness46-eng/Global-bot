@@ -1,37 +1,31 @@
-# ZYROX GLOBAL BOT (Starter)
+# ZYROX GLOBAL BOT — Render Web Service
 
-এটি একটি আলাদা Telegram marketing assistant starter project।
+এই সংস্করণ Telegram webhook ব্যবহার করে এবং Render Web Service-এর জন্য তৈরি।
 
-## এখন যা কাজ করে
-- `/start` দিয়ে bot menu
-- বাংলা ও ইংরেজি promotional copy তৈরি
-- Facebook, Telegram, Reddit, YouTube, Discord ও TikTok-এর জন্য আলাদা campaign-tagged link
-- Admin অনুমোদন থাকলে নিজের Telegram channel-এ একটি পোস্ট পাঠানো
-- Optional daily Telegram channel post scheduler (ডিফল্টে বন্ধ)
+## Render
+- Service Type: Web Service
+- Runtime: Python
+- Build Command: `pip install -r requirements.txt`
+- Start Command: `python bot.py`
+- Plan: Free (আপনার অ্যাকাউন্টে Free Web Service উপলভ্য থাকলে)
 
-## যা এখনো স্বয়ংক্রিয় নয়
-- Facebook/Instagram/TikTok/YouTube/Reddit-এ সরাসরি পোস্ট
-- প্রকৃত AI API-ভিত্তিক লেখা
-- country-level visitor analytics
-- APK install attribution
+## Environment Variables
+- `BOT_TOKEN` = BotFather token
+- `ADMIN_ID` = আপনার Telegram numeric user ID
+- `APP_NAME` = ZYROX ARENA
+- `APP_LINK` = https://zyroxarena.site.je/?ref=ZY444999
+- `AUTO_POST_ENABLED` = false
+- `POST_HOUR_UTC` = 12
+- `CHANNEL_ID` = ঐচ্ছিক; নিজের channel-এ bot-কে Admin করার পর দিন
 
-এসবের জন্য সংশ্লিষ্ট প্ল্যাটফর্মের official API/OAuth permission এবং website/app analytics integration লাগবে। কোনো password বা session cookie bot-এ দেবেন না।
+`PORT` ও `RENDER_EXTERNAL_URL` Render নিজে সরবরাহ করে। এগুলো manually যোগ করবেন না।
 
-## সেটআপ
-1. Telegram-এ `@BotFather` থেকে নতুন bot তৈরি করে token নিন।
-2. নিজের Telegram numeric user ID জানুন (বিশ্বস্ত ID bot বা Telegram tooling দিয়ে)।
-3. নিজের channel-এ bot-কে Admin করুন এবং শুধু Post Messages permission দিন।
-4. Hosting-এ Environment Variables যোগ করুন:
-   - `BOT_TOKEN`
-   - `ADMIN_ID`
-   - `APP_LINK`
-   - `CHANNEL_ID` (ঐচ্ছিক)
-   - `AUTO_POST_ENABLED=false` (প্রথমে বন্ধ রাখুন)
-5. Render-এ নতুন Background Worker তৈরি করে এই folder-এর files upload/repository connect করুন; `render.yaml` ব্যবহার করতে পারেন।
-6. Deploy হলে Telegram-এ bot খুলে `/start` দিন।
+## Deploy
+ZIP-এর ফাইলগুলো GitHub repository-র root-এ upload/replace করুন, Render Web Service-এ repository connect করুন, উপরের command ও variables দিন, তারপর deploy করুন।
 
-## নিরাপত্তা
-- Bot token কখনো chat, screenshot, public GitHub repository বা code file-এ প্রকাশ করবেন না।
-- প্রথমে `AUTO_POST_ENABLED=false` রাখুন।
-- পোস্টের লেখা দেখে নিজে অনুমোদন দিন।
-- Free hosting-এ sleep/usage limits থাকতে পারে; সবসময় 24/7 uptime নিশ্চিত নয়।
+## সীমাবদ্ধতা ও নিরাপত্তা
+- Free Web Service inactivity-তে sleep করতে পারে; জেগে উঠতে দেরি হতে পারে।
+- Free tier availability/limits Render বদলাতে পারে।
+- অন্য platform-এ post করতে official API/OAuth permission লাগে।
+- BotFather token কখনো public GitHub বা chat-এ দেবেন না।
+- প্রথমে AUTO_POST_ENABLED=false রাখুন।

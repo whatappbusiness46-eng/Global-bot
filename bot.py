@@ -4,14 +4,9 @@ from datetime import time
 from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import (
-    Application, CommandHandler, CallbackQueryHandler, ContextTypes
-)
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 
-logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("zyrox-global")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
@@ -19,124 +14,93 @@ ADMIN_ID = int(os.getenv("ADMIN_ID", "0") or "0")
 APP_NAME = os.getenv("APP_NAME", "ZYROX ARENA")
 APP_LINK = os.getenv("APP_LINK", "https://zyroxarena.site.je/?ref=ZY444999").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "").strip()
-POST_HOUR_UTC = int(os.getenv("POST_HOUR_UTC", "12"))
 AUTO_POST_ENABLED = os.getenv("AUTO_POST_ENABLED", "false").lower() == "true"
+POST_HOUR_UTC = max(0, min(23, int(os.getenv("POST_HOUR_UTC", "12"))))
 
-def is_admin(update: Update) -> bool:
-    return bool(update.effective_user and ADMIN_ID and update.effective_user.id == ADMIN_ID)
-
-def make_campaign_link(source: str) -> str:
-    try:
-        p = urlparse(APP_LINK)
-        q = dict(parse_qsl(p.query, keep_blank_values=True))
-        q["utm_source"] = source.lower().replace(" ", "_")
-        q["utm_medium"] = "organic"
-        q["utm_campaign"] = "zyrox_global"
-        return urlunparse(p._replace(query=urlencode(q)))
-    except Exception:
-        return APP_LINK
-
-def ad_text(language: str) -> str:
+def ad_text(language="bn"):
     if language == "en":
-        return (
-            f"🎮 Discover {APP_NAME}!\n"
-            "Join the gaming community, explore tournament updates and stay connected.\n\n"
-            f"Learn more: {APP_LINK}\n\n"
-            "Please review the app details and rules before joining."
-        )
-    if language == "bn":
-        return (
-            f"🎮 {APP_NAME}-এর সঙ্গে যুক্ত হও!\n"
-            "গেমিং কমিউনিটির খবর, টুর্নামেন্ট আপডেট এবং নতুন আয়োজন সম্পর্কে জানতে ভিজিট করো।\n\n"
-            f"অ্যাপ সম্পর্কে জানতে: {APP_LINK}\n\n"
-            "যোগ দেওয়ার আগে অ্যাপের নিয়ম ও শর্ত পড়ে নাও।"
-        )
-    return (
-        f"🎮 {APP_NAME}\n"
-        "Gaming community • Tournament updates • Community news\n\n"
-        f"Visit: {APP_LINK}\n\n"
-        "Check the app details and community rules before joining."
-    )
+        return (f"🎮 Discover {APP_NAME}!\nJoin the gaming community and explore tournament updates.\n\n"
+                f"Learn more: {APP_LINK}\nPlease review the app details and rules before joining.")
+    return (f"🎮 {APP_NAME}-এর সঙ্গে যুক্ত হও!\nগেমিং কমিউনিটির খবর ও টুর্নামেন্ট আপডেট জানতে ভিজিট করো।\n\n"
+            f"অ্যাপ সম্পর্কে জানতে: {APP_LINK}\nযোগ দেওয়ার আগে অ্যাপের নিয়ম ও শর্ত পড়ে নাও।")
+
+def campaign_link(source):
+    p = urlparse(APP_LINK)
+    q = dict(parse_qsl(p.query, keep_blank_values=True))
+    q.update({"utm_source": source, "utm_medium": "organic", "utm_campaign": "zyrox_global"})
+    return urlunparse(p._replace(query=urlencode(q)))
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    keyboard = [
-        [InlineKeyboardButton("✍️ Create Bangla Ad", callback_data="ad_bn"),
-         InlineKeyboardButton("✍️ Create English Ad", callback_data="ad_en")],
+    keys = [
+        [InlineKeyboardButton("✍️ বাংলা বিজ্ঞাপন", callback_data="ad_bn"),
+         InlineKeyboardButton("✍️ English Ad", callback_data="ad_en")],
         [InlineKeyboardButton("🔗 Campaign Links", callback_data="links")],
-        [InlineKeyboardButton("📢 Publish to My Telegram Channel", callback_data="publish")],
-        [InlineKeyboardButton("ℹ️ What works without access?", callback_data="help")]
+        [InlineKeyboardButton("📢 নিজের Telegram Channel-এ পোস্ট", callback_data="publish")],
+        [InlineKeyboardButton("ℹ️ Help", callback_data="help")]
     ]
     await update.message.reply_text(
-        "🌍 Welcome to ZYROX GLOBAL BOT\\n\\n"
-        "আমি বিজ্ঞাপন তৈরি, campaign link এবং নিজের অনুমোদিত Telegram channel-এ পোস্ট করতে সাহায্য করি।\\n"
-        "অন্য প্ল্যাটফর্মে পোস্ট করতে তাদের official permission/API connection লাগবে।",
-        reply_markup=InlineKeyboardMarkup(keyboard)
-    )
+        "🌍 ZYROX GLOBAL BOT\n\nবিজ্ঞাপন তৈরি, campaign link এবং অনুমোদিত Telegram channel-এ পোস্ট করতে পারি।",
+        reply_markup=InlineKeyboardMarkup(keys))
 
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "Access ছাড়াই: ad draft, translation-ready copy, campaign link, content plan.\\n\\n"
-        "Access/API ছাড়া: অন্যের Facebook/Telegram/Discord account-এ post, private analytics বা account actions করা যাবে না."
-    )
+        "Access ছাড়া বিজ্ঞাপনের draft ও campaign link তৈরি করা যায়। অন্য platform-এ publish করতে official permission/API access দরকার।")
 
 async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
-    data = q.data
-
-    if data.startswith("ad_"):
-        lang = data.split("_", 1)[1]
-        await q.message.reply_text(ad_text(lang))
-    elif data == "links":
+    if q.data == "ad_bn":
+        await q.message.reply_text(ad_text("bn"))
+    elif q.data == "ad_en":
+        await q.message.reply_text(ad_text("en"))
+    elif q.data == "links":
         sources = ["facebook", "telegram", "reddit", "youtube", "discord", "tiktok"]
-        lines = ["🔗 Campaign links (source tag সহ):"]
-        lines += [f"{s.title()}: {make_campaign_link(s)}" for s in sources]
-        lines.append("\\nনোট: UTM tag নিজে থেকে install বা registration নিশ্চিতভাবে গণনা করে না। সঠিক হিসাবের জন্য website/app analytics integration লাগবে।")
-        await q.message.reply_text("\\n".join(lines), disable_web_page_preview=True)
-    elif data == "publish":
-        if not (ADMIN_ID and q.from_user and q.from_user.id == ADMIN_ID):
+        await q.message.reply_text("\n".join([f"{s.title()}: {campaign_link(s)}" for s in sources]),
+                                   disable_web_page_preview=True)
+    elif q.data == "publish":
+        if not ADMIN_ID or q.from_user.id != ADMIN_ID:
             await q.message.reply_text("এই কাজটি শুধু Bot Admin করতে পারবেন।")
             return
         if not CHANNEL_ID:
-            await q.message.reply_text("CHANNEL_ID সেট করা নেই। নিজের Telegram channel-এ bot-কে admin করে CHANNEL_ID environment variable সেট করুন।")
+            await q.message.reply_text("CHANNEL_ID সেট করা নেই। নিজের channel-এ bot-কে Admin করে CHANNEL_ID দিন।")
             return
         try:
             await context.bot.send_message(chat_id=CHANNEL_ID, text=ad_text("bn"))
             await q.message.reply_text("নিজের configured Telegram channel-এ পোস্ট পাঠানো হয়েছে।")
-        except Exception as e:
+        except Exception:
             log.exception("Channel publish failed")
-            await q.message.reply_text("পোস্ট করা যায়নি। Bot admin permission এবং CHANNEL_ID পরীক্ষা করুন।")
-    elif data == "help":
-        await help_cmd_from_query(q)
+            await q.message.reply_text("পোস্ট করা যায়নি। Bot admin permission ও CHANNEL_ID পরীক্ষা করুন।")
+    elif q.data == "help":
+        await q.message.reply_text("অন্য platform-এ পোস্ট করতে তাদের official API permission লাগবে।")
 
-async def help_cmd_from_query(q):
-    await q.message.reply_text(
-        "Access ছাড়া bot বিজ্ঞাপন ও campaign link বানাতে পারে। "
-        "অন্য platform-এ publish করতে official authorization/API connection দরকার।"
-    )
-
-async def post_scheduled(context: ContextTypes.DEFAULT_TYPE):
-    if not AUTO_POST_ENABLED or not CHANNEL_ID:
-        return
-    try:
-        await context.bot.send_message(chat_id=CHANNEL_ID, text=ad_text("bn"))
-    except Exception:
-        log.exception("Scheduled channel post failed")
+async def scheduled_post(context: ContextTypes.DEFAULT_TYPE):
+    if AUTO_POST_ENABLED and CHANNEL_ID:
+        try:
+            await context.bot.send_message(chat_id=CHANNEL_ID, text=ad_text("bn"))
+        except Exception:
+            log.exception("Scheduled post failed")
 
 def main():
     if not BOT_TOKEN:
         raise RuntimeError("BOT_TOKEN environment variable is required")
+    external_url = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+    port = int(os.getenv("PORT", "10000"))
+    if not external_url:
+        raise RuntimeError("RENDER_EXTERNAL_URL missing: deploy this as a Render Web Service")
+    path = "telegram-webhook-" + str(ADMIN_ID or "bot")
+    webhook_url = f"{external_url}/{path}"
+
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_cmd))
     app.add_handler(CallbackQueryHandler(buttons))
     if app.job_queue:
-        app.job_queue.run_daily(
-            post_scheduled,
-            time=time(hour=max(0, min(23, POST_HOUR_UTC)), minute=0),
-            name="daily_channel_post"
-        )
-    app.run_polling(allowed_updates=Update.ALL_TYPES)
+        app.job_queue.run_daily(scheduled_post, time=time(hour=POST_HOUR_UTC, minute=0),
+                                name="daily_channel_post")
+    log.info("Starting webhook listener on port %s", port)
+    app.run_webhook(listen="0.0.0.0", port=port, url_path=path,
+                    webhook_url=webhook_url, allowed_updates=Update.ALL_TYPES,
+                    drop_pending_updates=True)
 
 if __name__ == "__main__":
     main()
