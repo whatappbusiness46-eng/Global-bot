@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: zyrox-global-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_ID
+        sync: false
+      - key: APP_NAME
+        value: ZYROX ARENA
+      - key: APP_LINK
+        value: https://zyroxarena.site.je/?ref=ZY444999
+      - key: AUTO_POST_ENABLED
+        value: "false"
+      - key: CAMPAIGN_ENABLED
+        value: "true"
+      - key: POST_HOUR_UTC
+        value: "12"
+      - key: CHANNEL_ID
+        sync: false
